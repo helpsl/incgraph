@@ -684,7 +684,14 @@ static pid_t spawn(const std::vector<std::string>& cmd, const std::string& dir, 
 #ifdef INCGRAPH_SPAWN_CHDIR
     posix_spawn_file_actions_t fa;
     posix_spawn_file_actions_init(&fa);
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"   // macOS 26 renamed it; the _np name still works
+#endif
     if (!dir.empty()) posix_spawn_file_actions_addchdir_np(&fa, dir.c_str());
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
     if (out_fd >= 0) posix_spawn_file_actions_adddup2(&fa, out_fd, 1);
     if (err_fd >= 0) posix_spawn_file_actions_adddup2(&fa, err_fd, 2);
     for (int fd : close_fds) posix_spawn_file_actions_addclose(&fa, fd);
