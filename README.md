@@ -246,7 +246,6 @@ src/ci.*                 SARIF output and baselines
 src/genex.*, json.*, util.*  generator expressions, JSON, paths / processes / console
 tests/unit_tests.cpp     unit tests (flag parsing, MSVC lookup, /showIncludes, scope and ownership rules, ...)
 integration/             CI and preset examples
-legacy/                  the earlier Python implementation (0.3.0), kept for reference
 ```
 
 ## Limitations
