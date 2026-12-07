@@ -1,0 +1,54 @@
+# Builds incgraph and runs its unit tests on Linux, Windows (MSVC) and macOS, then runs it end to end
+# on the bundled example project. Release binaries are uploaded as workflow artifacts.
+name: ci
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1          # cl.exe + INCLUDE for the example analysis on Windows
+        if: runner.os == 'Windows'
+
+      - name: Build
+        run: |
+          cmake -S . -B out -DCMAKE_BUILD_TYPE=Release
+          cmake --build out --config Release --parallel
+      - name: Unit tests
+        run: ctest --test-dir out -C Release --output-on-failure
+
+      - name: Install
+        shell: bash
+        run: cmake --install out --config Release --prefix "$RUNNER_TEMP/incgraph"
+
+      - name: Analyse the example project
+        shell: bash
+        run: |
+          export PATH="$RUNNER_TEMP/incgraph/bin:$PATH"
+          # default generator per OS: Visual Studio (MSBuild) on Windows, Unix Makefiles elsewhere
+          incgraph configure -S example -B example-build --targets -- -DCMAKE_BUILD_TYPE=Debug
+          incgraph targets -B example-build
+          incgraph analyze -B example-build
+          incgraph analyze -B example-build --format sarif > example.sarif
+          cmake --build example-build --config Debug --target incgraph
+
+      - name: Show linkage
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux) file out/incgraph; ldd out/incgraph || true ;;
+            macOS) otool -L out/incgraph ;;
+            Windows) ls -l out/Release/incgraph.exe ;;
+          esac
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: incgraph-${{ runner.os }}
+          path: |
+            ${{ runner.temp }}/incgraph/bin/*
+            ${{ runner.temp }}/incgraph/share/incgraph/*

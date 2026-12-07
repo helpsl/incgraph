@@ -1,0 +1,17 @@
+# Include in .gitlab-ci.yml. Findings appear in merge requests as a Code Quality report would via SARIF
+# (GitLab Ultimate) or simply as the job log; the job fails only on findings not in the baseline.
+incgraph:
+  stage: test
+  image: gcc:14                         # any image with your compiler, CMake and Ninja
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq cmake ninja-build
+    # build the vendored tool (or download a prebuilt static binary)
+    - cmake -S tools/cmake-incgraph -B /tmp/incgraph -G Ninja -DINCGRAPH_BUILD_TESTS=OFF
+    - cmake --build /tmp/incgraph && cmake --install /tmp/incgraph --prefix /usr/local
+  script:
+    - incgraph configure -S . -B build -- -G Ninja
+    - incgraph analyze -B build --baseline .incgraph-baseline.json --werror
+    - incgraph analyze -B build --format sarif > incgraph.sarif || true
+  artifacts:
+    when: always
+    paths: [incgraph.sarif]

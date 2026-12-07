@@ -1,0 +1,9 @@
+/out/
+/build/
+/build-*/
+/cmake-build-*/
+CMakeUserPresets.json
+!integration/CMakeUserPresets.json
+.vs/
+.vscode/
+.idea/

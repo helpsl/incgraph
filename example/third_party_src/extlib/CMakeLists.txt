@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.19)
+project(extlib CXX)
+add_library(extlib STATIC src/extlib.cpp)
+add_library(ext::extlib ALIAS extlib)
+target_include_directories(extlib PUBLIC include PRIVATE include/detail)

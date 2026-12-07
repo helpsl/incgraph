@@ -1,0 +1,46 @@
+# .github/workflows/incgraph.yml - include-graph check on Linux, Windows (MSVC) and macOS.
+# Findings are uploaded as SARIF (Security -> Code scanning, and inline on pull requests);
+# the job fails only on findings that are not in the committed baseline.
+name: incgraph
+on: [push, pull_request]
+
+jobs:
+  incgraph:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      security-events: write          # SARIF upload
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1   # cl.exe + INCLUDE on Windows; no-op elsewhere
+        if: runner.os == 'Windows'
+      # Build the tool from a vendored copy (a few seconds; cache it, or download a prebuilt
+      # release binary instead: it is a single static executable with no runtime dependencies).
+      - name: Build incgraph
+        shell: bash
+        run: |
+          cmake -S tools/cmake-incgraph -B "$RUNNER_TEMP/incgraph" -DCMAKE_BUILD_TYPE=Release -DINCGRAPH_BUILD_TESTS=OFF
+          cmake --build "$RUNNER_TEMP/incgraph" --config Release
+          cmake --install "$RUNNER_TEMP/incgraph" --config Release --prefix "$RUNNER_TEMP/incgraph-install"
+          echo "$RUNNER_TEMP/incgraph-install/bin" >> "$GITHUB_PATH"
+
+      # Configure exactly like your normal build (same presets/toolchain/options); no build needed.
+      - run: incgraph configure -S . -B build -- -G Ninja -DCMAKE_BUILD_TYPE=Debug
+
+      - name: Analyse (fails only on new findings)
+        run: >
+          incgraph analyze -B build --baseline .incgraph-baseline.json --werror
+          --format sarif > incgraph.sarif
+      - if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: incgraph.sarif
+          category: incgraph-${{ matrix.os }}
+
+      # Optional and slower: cross-check the static graph against the real compiler.
+      # - run: cmake --build build --target <pch targets>   # so PCH builds are verified as built
+      # - run: incgraph analyze -B build --verify --werror

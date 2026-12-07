@@ -1,0 +1,2 @@
+#pragma once
+#define INCGRAPH_VERSION "@PROJECT_VERSION@"

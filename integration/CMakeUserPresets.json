@@ -1,0 +1,19 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "incgraph",
+      "displayName": "Debug + include-graph analysis",
+      "description": "Assumes the tool's source is vendored at tools/cmake-incgraph, incgraph is on PATH (or INCGRAPH_EXECUTABLE is set), and you have a preset named debug",
+      "inherits": "debug",
+      "cacheVariables": {
+        "CMAKE_PROJECT_TOP_LEVEL_INCLUDES": "${sourceDir}/tools/cmake-incgraph/cmake/IncGraphHook.cmake",
+        "INCGRAPH_TARGETS": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "incgraph", "configurePreset": "incgraph", "targets": ["incgraph"] },
+    { "name": "incgraph-check", "configurePreset": "incgraph", "targets": ["incgraph-check"] }
+  ]
+}
